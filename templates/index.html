@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Мониторинг цен · Raspberry Pi</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f8;color:#142e45;font:16px 'Segoe UI',sans-serif;margin:32px auto;padding:0 20px;max-width:1090px}
+header,section{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1,h2{margin:0 0 6px}small,th{color:#53677b;font-size:15px}
+button,input{font:inherit;border:1px solid #c6d3de;padding:11px 16px;border-radius:8px}
+button{color:white;background:#096c62;border:none;cursor:pointer;font-weight:600}
+button:disabled{opacity:.6}details,article{overflow:auto;background:white;border-radius:14px;margin:18px 0;border:1px solid #dce5ed}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:13px 20px;border-bottom:1px solid #e6edf2}
+th{background:#e5edf3}a{color:#145d91;text-underline-offset:4px}b{color:#006e59}
+summary{cursor:pointer;padding:15px 20px;font-weight:600}label{display:block;margin-bottom:12px}input{width:100%;margin-top:5px}
+details form{padding:0 20px 20px}p{padding:12px;background:#d7f1e9}td.err{white-space:normal;overflow-wrap:anywhere;color:#94351b}
+</style>
+<header><div><h1>Мониторинг цен</h1><small>Платы Raspberry Pi · Великобритания · GBP</small></div>
+<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Идёт сбор…'">
+<input type="hidden" name="token" value="{{token}}"><input type="hidden" name="scan"><button>Собрать цены</button></form></header>
+{% for msg in get_flashed_messages() %}<p>{{msg}}</p>{% endfor %}
+<details><summary>＋ Добавить товар</summary>
+<form method="post"><input type="hidden" name="token" value="{{token}}">
+<label>Модель и комплектация<input required maxlength="90" name="name"></label>
+{% for host,shop in shops.items() %}<label>{{shop}}<input type="url" required name="{{host}}" placeholder="https://{{host}}/products/…?variant=123"></label>{% endfor %}
+<button>Сохранить</button></form></details>
+<section><h2>Сравнение цен</h2><small>Последняя запись · {{history[0].stamp|replace('T',' ') if history else 'нет данных'}}</small></section>
+<article><table><tr><th>Товар</th>{% for s in shops.values() %}<th>{{s}}</th>{% endfor %}<th>Минимум за всё время</th></tr>
+{% for name,links,best in products %}<tr><td><strong>{{name}}</strong></td>
+{% for l in links %}<td><a href="{{l.url}}" title="{{l.error or l.stamp or l.url}}">{{'Ошибка' if l.error else (l.price|money if l.price else 'Карточка')}}</a></td>{% endfor %}
+<td>{% if best %}<b title="{{best.stamp}}">{{best.price|money}} · {{best.shop}}</b>{% else %}—{% endif %}</td></tr>{% endfor %}
+</table></article>
+<small>Цены указаны как на сайте магазина. Условия учёта налогов и доставки могут отличаться.</small>
+<details open><summary>История сбора ({{history|length}})</summary>
+<table><tr><th>Дата и время</th><th>Товар</th><th>Магазин</th><th>Результат</th></tr>
+{% for r in history %}<tr><td>{{r.stamp|replace('T',' ')}}</td><td>{{r.name}}</td><td>{{r.shop}}</td><td class="{{'err' if r.error}}">{{r.error or r.price|money}}</td></tr>{% endfor %}
+</table></details></html>
