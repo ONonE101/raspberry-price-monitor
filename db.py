@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import re
 import sqlite3
 from pathlib import Path
@@ -13,11 +14,16 @@ SEED = [
 ]
 
 
+@contextmanager
 def connect():
     db = sqlite3.connect(DB, timeout=15)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
-    return db
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def parse(url):
@@ -49,3 +55,4 @@ def init():
             for name, slug, *ids in SEED:
                 add(db, name, [f"https://{host}/products/raspberry-pi-{slug}?variant={v}"
                                for host, v in zip(SHOPS, ids)])
+
